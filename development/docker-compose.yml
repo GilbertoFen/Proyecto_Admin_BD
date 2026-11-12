@@ -1,0 +1,138 @@
+services:
+
+  postgres:
+    image: postgres:16
+    ports:
+      - 5432:5432
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./tablespaces:/var/lib/postgresql/tablespaces/ts1
+    restart: always
+    networks:
+      - fes-acatlan
+
+  pgloader:
+    image: dimitri/pgloader
+    platform: linux/amd64
+    depends_on:
+      - postgres
+    volumes:
+      - ./database:/data
+    entrypoint:
+      - bash
+      - -c
+      - |
+        echo "Esperando 20 segundos a que Postgres arranque..."
+        sleep 20
+        if [ -f /data/mydata.sqlite ]; then
+          echo "Ejecutando pgloader."
+          pgloader /data/creacion.load
+        else
+          echo "No se encontró el archivo de base de datos SQLite (/data/mydata.sqlite). Omitiendo carga inicial."
+        fi
+    networks:
+      - fes-acatlan
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - fes-acatlan
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - fes-acatlan
+
+  databasus:
+    image: databasus/databasus:latest
+    container_name: databasus
+    restart: unless-stopped
+    ports:
+      - "4005:4005"
+    depends_on:
+      - postgres
+    environment:
+      - ADMIN_NAME=${DATABASUS_NAME}
+      - ADMIN_EMAIL=${DATABASUS_EMAIL}
+      - ADMIN_PASSWORD=${DATABASUS_PASSWORD}
+    volumes:
+      - databasus_data:/databasus-data
+    networks:
+      - fes-acatlan
+
+  neo4j:
+    image: neo4j:5
+    container_name: neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474" # Interfaz Web (Neo4j Browser HTTP)
+      - "7687:7687" # Protocolo Bolt (Conexión de aplicaciones/drivers)
+    environment:
+      - NEO4J_AUTH=none
+    volumes:
+      - ./neo4j/data:/data
+      - ./neo4j/logs:/logs
+      - ./neo4j/import:/var/lib/neo4j/import
+      - ./neo4j/plugins:/plugins
+    networks:
+      - fes-acatlan
+
+  stackport:
+    image: davireis/stackport:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - AWS_ENDPOINT_URL=http://ministack:4566
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    restart: unless-stopped
+    depends_on:
+      ministack:
+        condition: service_healthy
+    networks:
+      - fes-acatlan
+
+  ministack:
+    image: ministackorg/ministack:latest
+    ports:
+      - "4566:4566"
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_ministack/health')" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - fes-acatlan
+
+  pyspark:
+    volumes:
+      - ./lab:/home/jovyan
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - 8888:8888
+    environment:
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN}
+    networks:
+      - fes-acatlan
+
+networks:
+  fes-acatlan:
+    driver: bridge
+
+volumes:
+  databasus_data:
+

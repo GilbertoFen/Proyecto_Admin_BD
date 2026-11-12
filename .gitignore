@@ -1,0 +1,40 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment variables
+# Descomenta si prefieres no subir credenciales:
+# development/.env
+
+# Database data and backups
+development/database/*.sqlite
+development/database/*.db
+development/database/*.sql
+
+# Neo4j runtime data
+development/neo4j/data/*
+!development/neo4j/data/.gitkeep
+development/neo4j/logs/*
+!development/neo4j/logs/.gitkeep
+
+# Databasus data
+development/databasus-data/*
+!development/databasus-data/.gitkeep
+
+# PostgreSQL tablespaces data
+development/tablespaces/*
+!development/tablespaces/.gitkeep
+
+# Jupyter / Python caches
+development/lab/.ipynb_checkpoints/
+development/lab/.jupyter/
+development/lab/.local/
+development/lab/.cache/
+development/lab/.npm/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
