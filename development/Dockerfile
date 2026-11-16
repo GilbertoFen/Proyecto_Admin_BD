@@ -3,13 +3,18 @@ FROM jupyter/all-spark-notebook:spark-3.5.0
 USER root
 
 # ============================================================
-# Python
+# Python libraries for Data Science & Databases
 # ============================================================
 
 RUN pip install --no-cache-dir \
     pandas \
     matplotlib \
-    sympy
+sympy \
+    seaborn \
+    sqlalchemy \
+    psycopg2-binary \
+    neo4j \
+    openpyxl
 
 # ============================================================
 # Apache Iceberg
@@ -31,4 +36,3 @@ RUN wget -q \
     -O /usr/local/spark/jars/postgresql-42.7.7.jar
 
 USER ${NB_UID}
-

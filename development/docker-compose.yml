@@ -2,12 +2,18 @@ services:
 
   postgres:
     image: postgres:16
+    container_name: postgres
     ports:
-      - 5432:5432
+      - "5432:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     volumes:
       - ./tablespaces:/var/lib/postgresql/tablespaces/ts1
     restart: always
@@ -16,19 +22,20 @@ services:
 
   pgloader:
     image: dimitri/pgloader
+    container_name: pgloader
     platform: linux/amd64
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     volumes:
       - ./database:/data
     entrypoint:
       - bash
       - -c
       - |
-        echo "Esperando 20 segundos a que Postgres arranque..."
-        sleep 20
+        echo "PostgreSQL está listo. Verificando archivo SQLite..."
         if [ -f /data/mydata.sqlite ]; then
-          echo "Ejecutando pgloader."
+          echo "Ejecutando pgloader sobre /data/mydata.sqlite..."
           pgloader /data/creacion.load
         else
           echo "No se encontró el archivo de base de datos SQLite (/data/mydata.sqlite). Omitiendo carga inicial."
@@ -61,7 +68,8 @@ services:
     ports:
       - "4005:4005"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       - ADMIN_NAME=${DATABASUS_NAME}
       - ADMIN_EMAIL=${DATABASUS_EMAIL}
@@ -90,6 +98,7 @@ services:
 
   stackport:
     image: davireis/stackport:latest
+    container_name: stackport
     ports:
       - "8080:8080"
     environment:
@@ -106,6 +115,7 @@ services:
 
   ministack:
     image: ministackorg/ministack:latest
+    container_name: ministack
     ports:
       - "4566:4566"
     healthcheck:
@@ -117,15 +127,17 @@ services:
       - movies-net
 
   pyspark:
-    volumes:
-      - ./lab:/home/jovyan
+    image: pyspark-jupyter:3.5.0
+    container_name: pyspark
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - 8888:8888
+      - "8888:8888"
     environment:
       - JUPYTER_TOKEN=${JUPYTER_TOKEN}
+    volumes:
+      - ./lab:/home/jovyan
     networks:
       - movies-net
 
