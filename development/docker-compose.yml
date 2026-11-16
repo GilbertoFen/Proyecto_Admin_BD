@@ -12,7 +12,7 @@ services:
       - ./tablespaces:/var/lib/postgresql/tablespaces/ts1
     restart: always
     networks:
-      - fes-acatlan
+      - movies-net
 
   pgloader:
     image: dimitri/pgloader
@@ -34,7 +34,7 @@ services:
           echo "No se encontró el archivo de base de datos SQLite (/data/mydata.sqlite). Omitiendo carga inicial."
         fi
     networks:
-      - fes-acatlan
+      - movies-net
 
   prometheus:
     image: prom/prometheus
@@ -44,7 +44,7 @@ services:
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
-      - fes-acatlan
+      - movies-net
 
   grafana:
     image: grafana/grafana
@@ -52,7 +52,7 @@ services:
     ports:
       - "3000:3000"
     networks:
-      - fes-acatlan
+      - movies-net
 
   databasus:
     image: databasus/databasus:latest
@@ -69,7 +69,7 @@ services:
     volumes:
       - databasus_data:/databasus-data
     networks:
-      - fes-acatlan
+      - movies-net
 
   neo4j:
     image: neo4j:5
@@ -86,7 +86,7 @@ services:
       - ./neo4j/import:/var/lib/neo4j/import
       - ./neo4j/plugins:/plugins
     networks:
-      - fes-acatlan
+      - movies-net
 
   stackport:
     image: davireis/stackport:latest
@@ -102,7 +102,7 @@ services:
       ministack:
         condition: service_healthy
     networks:
-      - fes-acatlan
+      - movies-net
 
   ministack:
     image: ministackorg/ministack:latest
@@ -114,7 +114,7 @@ services:
       timeout: 3s
       retries: 5
     networks:
-      - fes-acatlan
+      - movies-net
 
   pyspark:
     volumes:
@@ -127,12 +127,11 @@ services:
     environment:
       - JUPYTER_TOKEN=${JUPYTER_TOKEN}
     networks:
-      - fes-acatlan
+      - movies-net
 
 networks:
-  fes-acatlan:
+  movies-net:
     driver: bridge
 
 volumes:
   databasus_data:
-

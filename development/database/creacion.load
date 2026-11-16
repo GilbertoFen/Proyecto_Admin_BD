@@ -1,6 +1,6 @@
 LOAD DATABASE
      FROM sqlite:///data/mydata.sqlite
-     INTO postgresql://acatlan:8g4izJPX@postgres:5432/db_acatlan
+     INTO postgresql://pasteboi:8g4izJPX@postgres:5432/movies
 
  WITH
      create tables,
@@ -14,4 +14,3 @@ LOAD DATABASE
  CAST
      type datetime to timestamptz using zero-dates-to-null,
      type date to date using zero-dates-to-null;
-
