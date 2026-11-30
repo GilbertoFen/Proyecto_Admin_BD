@@ -1,0 +1,60 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./data/clean:/data/clean:ro
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - meliodas
+
+  pyspark:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pyspark
+    ports:
+      - "8888:8888"
+    environment:
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN}
+      - ETL_PG_USER=${ETL_PG_USER}
+      - ETL_PG_PASSWORD=${ETL_PG_PASSWORD}
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    volumes:
+      - ./:/home/joyvan/work
+    depends_on:
+      - postgres
+      - ministack
+    networks:
+      - meliodas
+
+  ministack:
+    image: ministackorg/ministack:latest
+    container_name: ministack
+    ports:
+      - "4566:4566"
+    healthcheck:
+      test: ["CMD", "python", "c", "import urllib.request.urlopen('http://localhost:4566/_ministack/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - meliodas
+
+
+volumes:
+  pgdata:
+
+networks:
+  meliodas:
+    driver: bridge

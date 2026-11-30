@@ -1,0 +1,7 @@
+.env
+.venv
+data/raw
+data/clean
+__pycache__/
+lakehouse/
+*.parquet
