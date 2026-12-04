@@ -982,53 +982,6 @@ dialog.movie-dialog::backdrop {
   color: var(--text-main);
 }
 
-.user-rating-section {
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 1.1rem;
-  text-align: center;
-  margin-bottom: 1.2rem;
-}
-
-.user-rating-section p {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  margin-bottom: 0.6rem;
-}
-
-.stars-input {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.star-btn {
-  background: none;
-  border: none;
-  color: #374151;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition);
-  cursor: pointer;
-  padding: 4px;
-}
-
-.star-btn.rated,
-.star-btn:hover {
-  color: var(--accent-amber);
-  transform: scale(1.15);
-}
-
-.rating-feedback {
-  display: block;
-  margin-top: 0.5rem;
-  color: var(--accent-green);
-  font-weight: 500;
-  font-size: 0.82rem;
-}
-
 .modal-footer-actions {
   display: flex;
   justify-content: flex-end;

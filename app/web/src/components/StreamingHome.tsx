@@ -52,8 +52,7 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
     Record<string, boolean>
   >({});
 
-  // Local user ratings & watchlist
-  const [userRatings, setUserRatings] = useState<Record<number, number>>({});
+  // Local watchlist
   const [watchlist, setWatchlist] = useState<number[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -63,9 +62,7 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
 
   useEffect(() => {
     try {
-      const savedRatings = localStorage.getItem("meliodas_user_ratings");
       const savedWatchlist = localStorage.getItem("meliodas_watchlist");
-      if (savedRatings) setUserRatings(JSON.parse(savedRatings));
       if (savedWatchlist) setWatchlist(JSON.parse(savedWatchlist));
     } catch {
       // Ignore storage errors
@@ -223,29 +220,15 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
     return map;
   }, [initialData.everyone, initialData.hiddenGems, forYouMovies, filteredMovies]);
 
-  const ratedMoviesList = useMemo(() => {
-    const ids = new Set<number>([
-      ...Object.keys(userRatings).map(Number),
-      ...watchlist,
-    ]);
+  const watchlistMovies = useMemo(() => {
+    const ids = new Set<number>(watchlist);
     return Array.from(ids)
       .map((id) => knownMoviesMap.get(id))
       .filter((m): m is MovieItem => Boolean(m));
-  }, [userRatings, watchlist, knownMoviesMap]);
+  }, [watchlist, knownMoviesMap]);
 
   const heroMovie =
     forYouMovies[0] || initialData.everyone[0] || initialData.hiddenGems[0];
-
-  const handleRateMovie = (movieId: number, stars: number) => {
-    const next = { ...userRatings, [movieId]: stars };
-    setUserRatings(next);
-    try {
-      localStorage.setItem("meliodas_user_ratings", JSON.stringify(next));
-    } catch {
-      // Ignore storage errors
-    }
-    showToast(`Calificaste con ${stars} de 5 estrellas.`);
-  };
 
   const handleToggleWatchlist = (movie: MovieItem) => {
     const exists = watchlist.includes(movie.movie_id);
@@ -431,7 +414,7 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
                 className={activeTab === "ratings" ? "active" : ""}
                 onClick={() => handleNavClick("ratings")}
               >
-                Mi Lista ({ratedMoviesList.length})
+                Mi Lista ({watchlistMovies.length})
               </button>
             </li>
           </ul>
@@ -514,7 +497,7 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
                   className="btn btn-primary"
                   onClick={() => setActiveMovie(heroMovie)}
                 >
-                  Ver Detalles y Calificar
+                  Ver Detalles
                 </button>
                 <button
                   type="button"
@@ -626,7 +609,7 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
           <div className="section-header">
             <h2 className="section-title">
               {activeTab === "ratings"
-                ? "Mi Lista y Calificaciones"
+                ? "Mi Lista"
                 : isDefaultShelfView
                   ? "Recomendaciones para ti"
                   : "Resultados"}
@@ -635,7 +618,7 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
             {!isDefaultShelfView && (
               <span className="section-counter">
                 {activeTab === "ratings"
-                  ? `${ratedMoviesList.length} ${ratedMoviesList.length === 1 ? "película" : "películas"}`
+                  ? `${watchlistMovies.length} ${watchlistMovies.length === 1 ? "película" : "películas"}`
                   : isSearching
                     ? "Buscando..."
                     : `${filteredMovies.length} ${filteredMovies.length === 1 ? "película" : "películas"}`}
@@ -644,17 +627,16 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
           </div>
 
           {activeTab === "ratings" ? (
-            ratedMoviesList.length === 0 ? (
+            watchlistMovies.length === 0 ? (
               <div className="empty-state">
                 <h3>Aún no tienes películas guardadas</h3>
                 <p>
-                  Abre cualquier película para calificarla o agregarla a tu
-                  lista.
+                  Abre cualquier película para agregarla a tu lista.
                 </p>
               </div>
             ) : (
               <div className="shelf-grid">
-                {ratedMoviesList.map((movie) => renderCard(movie))}
+                {watchlistMovies.map((movie) => renderCard(movie))}
               </div>
             )
           ) : isDefaultShelfView ? (
@@ -825,42 +807,6 @@ export default function StreamingHome({ initialData, userEmail }: Props) {
                   </div>
                 </div>
               )}
-
-              <div className="user-rating-section">
-                <p>¿Ya la viste? Califícala:</p>
-                <div className="stars-input">
-                  {[1, 2, 3, 4, 5].map((star) => {
-                    const current = userRatings[activeMovie.movie_id] ?? 0;
-                    return (
-                      <button
-                        type="button"
-                        key={star}
-                        className={`star-btn ${star <= current ? "rated" : ""}`}
-                        aria-label={`Calificar con ${star} de 5 estrellas`}
-                        title={`${star} de 5`}
-                        onClick={() =>
-                          handleRateMovie(activeMovie.movie_id, star)
-                        }
-                      >
-                        <svg
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                        </svg>
-                      </button>
-                    );
-                  })}
-                </div>
-                {userRatings[activeMovie.movie_id] && (
-                  <small className="rating-feedback">
-                    Tu calificación: {userRatings[activeMovie.movie_id]} de 5
-                    estrellas
-                  </small>
-                )}
-              </div>
 
               <div className="modal-footer-actions">
                 <button
